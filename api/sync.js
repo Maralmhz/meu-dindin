@@ -1,7 +1,6 @@
 import { get, put } from "@vercel/blob";
 
 const CLIENT_ID = "164141962348-ncp32kh8hlp5vns14k0ir8uu5bp18j2i.apps.googleusercontent.com";
-const ALLOWED_EMAIL = "maralmhz@gmail.com";
 const ALLOWED_ORIGINS = new Set([
   "https://meu-dindin.pages.dev",
   "https://meu-dindin-lake.vercel.app",
@@ -28,10 +27,11 @@ async function verifyGoogleToken(req) {
   const response = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(match[1]));
   if (!response.ok) throw Object.assign(new Error("Sessão Google inválida. Entre novamente."), { statusCode: 401 });
   const claims = await response.json();
+  // Qualquer conta Google com token válido pode usar: a separação continua por
+  // `sub` no caminho do Blob (meu-dindin/users/<sub>.json), um arquivo por conta.
   if (claims.aud !== CLIENT_ID || claims.email_verified !== "true" ||
-      String(claims.email || "").toLowerCase() !== ALLOWED_EMAIL ||
       !claims.sub || Number(claims.exp) * 1000 <= Date.now()) {
-    throw Object.assign(new Error("Esta conta Google não está autorizada para acessar o Meu Dindin."), { statusCode: 403 });
+    throw Object.assign(new Error("Sessão Google inválida. Entre novamente."), { statusCode: 401 });
   }
   return claims.sub;
 }
